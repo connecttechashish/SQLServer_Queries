@@ -20,7 +20,8 @@ ORDER BY fo.order_total DESC;
 
 -- OUTPUT
 -- order_id | order_date | customer_name | sales_rep_name | order_total
---
+-- 6010072	2023-02-22	Meera Gupta 1814	Karan Malhotra	611789.6875
+-- 6000084	2024-10-04	Varun Singh	Aditya Desai	590921
 
 
 /* ============================================================
@@ -42,7 +43,7 @@ WHERE NOT EXISTS (
 
 -- OUTPUT
 -- customer_id | customer_name | signup_date
--- 
+-- No rows selected
 
 
 /* ============================================================
@@ -83,7 +84,12 @@ ORDER BY category_name, revenue_rank;
 
 -- OUTPUT
 -- category_name | product_name | total_revenue | revenue_rank
--- 
+-- Air Conditioners	CoolBreeze Air Conditioner Lite 3S	7676777.03125	1
+-- Air Conditioners	FrostX Air Conditioner Max 8X	6286480.703125	2
+-- Air Conditioners	ArcticPro Air Conditioner Pro 3S	6267983.4453125	3
+-- Desktops	OptiBox Desktop Max 1 Gen2	14808253.09375	1
+-- Desktops	TowerPro Desktop Pro 2X	12298400.828125	2
+-- Desktops	CubeX Desktop Lite 9S	11634177.8515625	3
 
 
 /* ============================================================
@@ -125,7 +131,10 @@ ORDER BY order_month;
 
 -- OUTPUT
 -- order_month | monthly_revenue | running_total | mom_pct_change
--- 
+-- 2023-01	68811796.6717529	68811796.6717529	NULL
+-- 2023-02	65059729.5146484	133871526.186401	-0.054526510548804
+-- 2023-03	69081465.300415	202952991.486816	0.0618160545051312
+-- 2023-04	66263253.9765625	269216245.463379	-0.040795476928536
 
 
 /* ============================================================
@@ -162,7 +171,10 @@ ORDER BY spend_quartile;
 
 -- OUTPUT
 -- spend_quartile | customer_count | avg_lifetime_spend
--- 
+-- 1	500	227555.016477539
+-- 2	500	428917.25347876
+-- 3	500	628718.265495361
+-- 4	500	2273360.97000024
 
 
 /* ============================================================
@@ -171,7 +183,8 @@ ORDER BY spend_quartile;
 ============================================================ */
 
 -- QUERY
-WITH RECURSIVE cat_tree AS (
+WITH cat_tree AS (
+    -- Anchor: the 'Computers' category
     SELECT
         dc.category_id,
         dc.category_name,
@@ -183,12 +196,13 @@ WITH RECURSIVE cat_tree AS (
 
     UNION ALL
 
+    -- Recursive part
     SELECT
         child.category_id,
         child.category_name,
         child.parent_category_id,
         ct.depth_level + 1 AS depth_level,
-        CAST(ct.category_path + ' → ' + child.category_name AS NVARCHAR(MAX)) AS category_path
+        CAST(ct.category_path + N' → ' + child.category_name AS NVARCHAR(MAX)) AS category_path
     FROM dim_category AS child
     INNER JOIN cat_tree AS ct
         ON child.parent_category_id = ct.category_id
@@ -199,11 +213,19 @@ SELECT
     depth_level,
     category_path
 FROM cat_tree
-ORDER BY depth_level, category_name;
+ORDER BY depth_level, category_name
+OPTION (MAXRECURSION 0);
 
 -- OUTPUT
 -- category_id | category_name | depth_level | category_path
--- 
+-- 102	Computers	0	Computers
+-- 107	Components	1	Computers → Components
+-- 106	Desktops	1	Computers → Desktops
+-- 103	Laptops	1	Computers → Laptops
+-- 104	Gaming Laptops	2	Computers → Laptops → Gaming Laptops
+-- 108	Graphics Cards	2	Computers → Components → Graphics Cards
+-- 109	SSDs	2	Computers → Components → SSDs
+-- 105	Ultrabooks	2	Computers → Laptops → Ultrabooks
 
 
 /* ============================================================
@@ -253,7 +275,11 @@ ORDER BY team_total_revenue DESC;
 
 -- OUTPUT
 -- employee_id | employee_name | role | team_total_revenue
--- 
+-- 1	Kabir Sharma	CEO	1777445376.87854
+-- 44	Gaurav Gupta	Regional Manager	487573727.977539
+-- 16	Manish Singh	Regional Manager	436647757.350708
+-- 2	Yash Gupta	Regional Manager	431154074.611206
+-- 30	Aditya Verma	Regional Manager	422069816.939087
 
 
 /* ============================================================
@@ -288,8 +314,12 @@ WHERE fo.order_status = s.order_status
 ORDER BY fo.order_id;
 
 -- OUTPUT
--- before_count | after_count | sample rows
--- 
+-- before_count | after_count
+-- 30500 | 30500
+-- sample rows
+--  6000076	2023-03-20	500023	23	Returned	18968.140625	6000076	2023-03-20	500023	23	Returned	18968.140625
+--  6000099	2023-12-29	500105	37	Returned	13941.599609375	6000099	2023-12-29	500105	37	Returned	13941.599609375
+--  6000124	2024-08-22	501122	53	Returned	60083.30078125	6000124	2024-08-22	501122	53	Returned	60083.30078125
 
 
 /* ============================================================
@@ -342,8 +372,17 @@ WHERE operation = 'D'
 AND product_id NOT IN (SELECT product_id FROM dim_product);
 
 -- OUTPUT
--- before_count | after_count | inserted | updated | deleted
--- 
+-- before_count | after_count
+-- 405	35 | 405
+-- inserted
+-- 950005	FuryX Graphics Card New 5	108	71357	49949.8984375	2025-03-16
+-- 950008	Nitro Gaming Laptop New 8	104	124385	87069.5	2025-03-16
+-- updated
+-- 900031	AirBeats Earbuds Pro 2X	115	2947.28002929688	2305.60009765625	2023-10-26	19	900031	U	2025-03-16 02:12:00.0000000	AirBeats Earbuds Pro 2X	115	2947.28002929688	2305.60009765625	2023-10-26
+-- 900036	FreshLoad Washing Machine Lite 7 Gen2	122	22330.189453125	16412.310546875	2023-12-22	15	900036	U	2025-03-16 02:21:00.0000000	FreshLoad Washing Machine Lite 7 Gen2	122	22330.189453125	16412.310546875	2023-12-22
+-- deleted
+-- 900264
+-- 900354
 
 
 /* ============================================================
@@ -389,7 +428,8 @@ INCLUDE (line_amount);
 
 -- OUTPUT
 -- customer_id | orders_2024 | lifetime_value
--- 
+-- 501622	4	456615.043701172
+-- 501290	2	127151.060302734
 
 
 /* ============================================================
@@ -433,5 +473,12 @@ ORDER BY depth_level, category_name;
 
 -- OUTPUT
 -- customer_id | customer_name | longest_streak_months
--- 
+-- 102	Computers	0	Computers
+-- 107	Components	1	Computers → Components
+-- 106	Desktops	1	Computers → Desktops
+-- 103	Laptops	1	Computers → Laptops
+-- 104	Gaming Laptops	2	Computers → Laptops → Gaming Laptops
+-- 108	Graphics Cards	2	Computers → Components → Graphics Cards
+-- 109	SSDs	2	Computers → Components → SSDs
+-- 105	Ultrabooks	2	Computers → Laptops → Ultrabooks 
 
